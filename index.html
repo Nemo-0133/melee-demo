@@ -1,0 +1,349 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>實驗室近戰原型</title>
+    <script type="module" crossorigin src="./assets/index-4nE6TauM.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-CxiYtEMH.css">
+  </head>
+  <body>
+    <div id="game-root"></div>
+    <div id="low-hp-vignette"></div>
+    <div id="damage-flash"></div>
+    <div id="gore-flash"></div>
+
+    <div id="hud">
+      <div id="crosshair">+</div>
+      <div id="hitmarker">✕</div>
+      <div id="charge-wrap"><div id="charge-fill"></div></div>
+      <div id="debug-panel"></div>
+
+      <div id="kill-banner"></div>
+      <div id="context-badge"></div>
+
+      <!-- 左下角護盾條 ＋ 雕花血條與戰績區 -->
+      <div id="player-hud-bl">
+        <div id="shield-bar-wrap" class="hidden">
+          <div id="shield-fill"></div>
+          <div id="shield-text">護盾 0 / 0</div>
+        </div>
+
+        <div class="ornate-hp-shell">
+          <div id="hp-crest" class="hp-crest">
+            <svg viewBox="0 0 44 44" width="44" height="44" aria-hidden="true">
+              <polygon points="22,2 42,22 22,42 2,22" fill="#241515" stroke="#f5d061" stroke-width="2.4" />
+              <polygon points="22,7 37,22 22,37 7,22" fill="none" stroke="#c28e27" stroke-width="1.3" />
+              <polygon id="hp-gem" points="22,10 33,22 22,34 11,22" fill="#ff3b3b" stroke="#fecaca" stroke-width="1.2" />
+              <circle cx="22" cy="3" r="2.2" fill="#fef08a" />
+              <circle cx="22" cy="41" r="2.2" fill="#fef08a" />
+              <circle cx="3" cy="22" r="2.2" fill="#fef08a" />
+              <circle cx="41" cy="22" r="2.2" fill="#fef08a" />
+            </svg>
+          </div>
+
+          <div class="hp-bar-ornament">
+            <div class="hp-track">
+              <div id="hp-trail"></div>
+              <div id="hp-fill"></div>
+              <div class="hp-filigree-overlay"></div>
+              <div id="hp-text">160 / 160</div>
+            </div>
+
+            <svg class="hp-frame-svg" viewBox="0 0 280 38" preserveAspectRatio="none" aria-hidden="true">
+              <defs>
+                <linearGradient id="goldBorder" x1="0%" y1="0%" x2="100%" y2="0%">
+                  <stop offset="0%" stop-color="#fef08a" />
+                  <stop offset="50%" stop-color="#eab308" />
+                  <stop offset="100%" stop-color="#fef08a" />
+                </linearGradient>
+              </defs>
+              <polygon
+                points="2,19 14,4 256,4 276,19 256,34 14,34"
+                fill="none"
+                stroke="url(#goldBorder)"
+                stroke-width="2.6"
+              />
+              <polyline points="24,4 34,0 44,4" fill="none" stroke="#fef08a" stroke-width="1.6" />
+              <polyline points="128,4 140,0 152,4" fill="none" stroke="#fef08a" stroke-width="1.6" />
+              <polyline points="230,4 240,0 250,4" fill="none" stroke="#fef08a" stroke-width="1.6" />
+              <polyline points="24,34 34,38 44,34" fill="none" stroke="#eab308" stroke-width="1.5" />
+              <polyline points="128,34 140,38 152,34" fill="none" stroke="#eab308" stroke-width="1.5" />
+              <polyline points="230,34 240,38 250,34" fill="none" stroke="#eab308" stroke-width="1.5" />
+            </svg>
+          </div>
+        </div>
+
+        <div class="bl-substats">
+          <div id="gold-panel" class="sub-plaque gold">金幣 60</div>
+          <div id="streak-panel" class="sub-plaque kills">整備室</div>
+        </div>
+        <div id="boon-pills" class="boon-pills"></div>
+      </div>
+
+      <!-- 右下角場地卡 ＋ 電能條 ＋ 裝備列 -->
+      <div id="player-hud-br">
+        <div id="field-card-badge" class="hidden"></div>
+        <div id="volt-bar-wrap">
+          <div class="volt-label-row">
+            <span id="volt-label">電能</span>
+            <span id="volt-value">100 / 100</span>
+          </div>
+          <div class="volt-track">
+            <div id="volt-fill"></div>
+          </div>
+        </div>
+        <div id="loadout-bar"></div>
+      </div>
+    </div>
+
+    <!-- 暫停與按鍵（ESC） -->
+    <div id="overlay">
+      <div class="overlay-box ornate-panel">
+        <div class="modal-crest"><span></span><i></i><span></span></div>
+        <h1>戰術操作</h1>
+
+        <div class="controls">
+          <div class="key-row"><kbd>WASD</kbd><span>移動 / <kbd>Shift</kbd> 衝刺</span></div>
+          <div class="key-row"><kbd>Space ×2</kbd><span>蹬牆跳 / <kbd>C</kbd> 滑剷</span></div>
+          <div class="key-row"><kbd>LMB</kbd><span>連擊 / 長按蓄力</span></div>
+          <div class="key-row"><kbd>RMB</kbd><span>震地 / 空中撼地</span></div>
+          <div class="key-row"><kbd>MMB</kbd><span>投錘 / 召回</span></div>
+          <div class="key-row"><kbd>Q</kbd><span>遺物 / 雷霆電弧</span></div>
+          <div class="key-row"><kbd>F</kbd><span>抓丟物件 / <kbd>G</kbd> 場地卡</span></div>
+          <div class="key-row"><kbd>E</kbd><span>處決互動 / <kbd>K</kbd> 技能 / <kbd>R</kbd> 切能力</span></div>
+        </div>
+
+        <div class="btn-row">
+          <button id="resume-btn" class="primary-btn">繼續</button>
+          <button id="pause-skills-btn" class="secondary-btn">技能樹</button>
+          <button id="pause-hub-btn" class="secondary-btn hidden">回整備室</button>
+          <button id="reset-save-btn" class="secondary-btn danger-btn">重置存檔</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 四選一遺物詞條 -->
+    <div id="boon-modal" class="station-modal hidden">
+      <div class="overlay-box ornate-panel station-box boon-box">
+        <div class="modal-crest"><span></span><i></i><span></span></div>
+        <h1>選擇詞條</h1>
+        <p id="boon-subtitle" class="subtitle"></p>
+        <div id="boon-grid" class="boon-grid"></div>
+      </div>
+    </div>
+
+    <!-- 西側武器檯 -->
+    <div id="armory-modal" class="station-modal hidden">
+      <div class="overlay-box ornate-panel station-box armory-box">
+        <div class="modal-crest"><span></span><i></i><span></span></div>
+        <h1>武器檯</h1>
+
+        <div class="station-section-title">主武器</div>
+        <div class="station-grid">
+          <button id="pick-warhammer" class="choice-card icon-card">
+            <div class="card-emblem gold-emblem">
+              <svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2.4">
+                <line x1="16" y1="54" x2="42" y2="20" stroke-width="3.2" />
+                <polygon points="28,12 52,24 46,35 22,23" fill="currentColor" fill-opacity="0.22" />
+                <polyline points="48,18 58,14 52,24" />
+                <circle cx="16" cy="54" r="3" fill="currentColor" />
+              </svg>
+            </div>
+            <div class="card-text">
+              <div class="choice-name">雙手重錘</div>
+              <div class="choice-desc">四段重擊 · 空中撼地</div>
+            </div>
+          </button>
+          <button id="pick-axe" class="choice-card icon-card">
+            <div class="card-emblem gold-emblem">
+              <svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2.4">
+                <line x1="18" y1="54" x2="40" y2="14" stroke-width="3" />
+                <path d="M36,16 C52,18 54,32 42,38 L31,26 Z" fill="currentColor" fill-opacity="0.24" />
+                <circle cx="18" cy="54" r="3" fill="currentColor" />
+              </svg>
+            </div>
+            <div class="card-text">
+              <div class="choice-name">手斧</div>
+              <div class="choice-desc">高速連斬 · 空中旋斬</div>
+            </div>
+          </button>
+        </div>
+
+        <div class="station-section-title">左手能力</div>
+        <div class="station-grid">
+          <button id="pick-bolts" class="choice-card icon-card">
+            <div class="card-emblem teal-emblem">
+              <svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2.2">
+                <polygon points="32,8 38,26 56,32 38,38 32,56 26,38 8,32 26,26" fill="currentColor" fill-opacity="0.2" />
+                <circle cx="32" cy="32" r="5" fill="currentColor" />
+              </svg>
+            </div>
+            <div class="card-text">
+              <div class="choice-name">蜉蝣遺物</div>
+              <div class="choice-desc">懸浮連射 · 異常追蹤</div>
+            </div>
+          </button>
+          <button id="pick-lightning" class="choice-card icon-card">
+            <div class="card-emblem teal-emblem">
+              <svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2.4">
+                <circle cx="32" cy="32" r="22" stroke-dasharray="6 4" opacity="0.5" />
+                <polyline points="36,10 22,32 34,32 26,54" stroke-width="3" />
+              </svg>
+            </div>
+            <div class="card-text">
+              <div class="choice-name">雷霆擊</div>
+              <div class="choice-desc">點按跳電 · 長按硬控</div>
+            </div>
+          </button>
+        </div>
+
+        <button id="close-armory-btn" class="primary-btn">確認</button>
+      </div>
+    </div>
+
+    <!-- 東側吧檯強化 -->
+    <div id="bar-modal" class="station-modal hidden">
+      <div class="overlay-box ornate-panel station-box bar-box">
+        <div class="modal-crest"><span></span><i></i><span></span></div>
+        <div class="modal-header-row">
+          <h1>吧檯強化</h1>
+          <div id="bar-gold-readout" class="skills-gold-pill">60 G</div>
+        </div>
+        <div id="upgrade-list" class="station-grid"></div>
+        <div class="btn-row">
+          <button id="bar-open-skills-btn" class="secondary-btn">技能樹</button>
+          <button id="close-bar-btn" class="primary-btn">離開</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 技能樹與創造模式（K） -->
+    <div id="skills-modal" class="station-modal hidden">
+      <div class="overlay-box ornate-panel station-box skills-box">
+        <div class="modal-crest"><span></span><i></i><span></span></div>
+        <div class="skills-header">
+          <div>
+            <h1>技能樹</h1>
+            <p id="skills-subtitle" class="subtitle"></p>
+          </div>
+          <div id="skills-gold-badge" class="skills-gold-pill">60 G</div>
+        </div>
+
+        <div class="creative-bar">
+          <button id="toggle-creative-btn" class="creative-btn">創造模式：關</button>
+          <button id="creative-max-btn" class="creative-btn hidden">全滿級</button>
+          <button id="creative-reset-btn" class="creative-btn hidden">歸零</button>
+          <button id="creative-energy-btn" class="creative-btn hidden">無限電能：關</button>
+          <button id="creative-god-btn" class="creative-btn hidden">無敵：關</button>
+          <button id="creative-gold-btn" class="creative-btn hidden">+500G</button>
+          <button id="creative-card-btn" class="creative-btn hidden">隨機場地卡</button>
+        </div>
+
+        <div class="skill-trees-split">
+          <div class="tree-panel">
+            <div class="tree-title bolts">蜉蝣遺物</div>
+            <div id="bolts-tree-grid" class="tree-nodes"></div>
+          </div>
+          <div class="tree-panel">
+            <div class="tree-title volt">雷霆擊</div>
+            <div id="volt-tree-grid" class="tree-nodes"></div>
+          </div>
+        </div>
+
+        <div id="skill-summary-strip" class="skill-summary-strip"></div>
+
+        <button id="close-skills-btn" class="primary-btn">返回</button>
+      </div>
+    </div>
+
+    <!-- 靶場控制檯 -->
+    <div id="range-modal" class="station-modal hidden">
+      <div class="overlay-box ornate-panel station-box range-box">
+        <div class="modal-crest"><span></span><i></i><span></span></div>
+        <h1>靶場控制</h1>
+
+        <div class="station-section-title">強度</div>
+        <div class="range-row-3">
+          <button id="range-lv-1" class="choice-card compact-card">
+            <div class="choice-name">Lv.1</div>
+            <div class="choice-desc">1.0×</div>
+          </button>
+          <button id="range-lv-2" class="choice-card compact-card">
+            <div class="choice-name">Lv.2</div>
+            <div class="choice-desc">1.65×</div>
+          </button>
+          <button id="range-lv-3" class="choice-card compact-card">
+            <div class="choice-name">Lv.3</div>
+            <div class="choice-desc">2.6×</div>
+          </button>
+        </div>
+
+        <div class="station-section-title">模式</div>
+        <div class="station-grid">
+          <button id="range-mode-dummy" class="choice-card compact-card">
+            <div class="choice-name">木樁</div>
+            <div class="choice-desc">受測不還手</div>
+          </button>
+          <button id="range-mode-live" class="choice-card compact-card">
+            <div class="choice-name">實戰</div>
+            <div class="choice-desc">完整戰術 AI</div>
+          </button>
+        </div>
+
+        <div class="station-section-title">編組</div>
+        <div class="range-row-3">
+          <button id="range-squad-std" class="choice-card compact-card">
+            <div class="choice-name">四兵種</div>
+            <div class="choice-desc">標準混編</div>
+          </button>
+          <button id="range-squad-elite" class="choice-card compact-card">
+            <div class="choice-name">變異體</div>
+            <div class="choice-desc">菁英單挑</div>
+          </button>
+          <button id="range-squad-full" class="choice-card compact-card">
+            <div class="choice-name">滿編</div>
+            <div class="choice-desc">全兵種＋菁英</div>
+          </button>
+        </div>
+
+        <div class="btn-row">
+          <button id="range-respawn-btn" class="primary-btn">刷新靶怪</button>
+          <button id="close-range-btn" class="secondary-btn">關閉</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 北側大門選房 -->
+    <div id="gate-modal" class="station-modal hidden">
+      <div class="overlay-box ornate-panel station-box gate-box">
+        <div class="modal-crest"><span></span><i></i><span></span></div>
+        <h1>區域大門</h1>
+
+        <div class="gate-quick-row">
+          <button id="deploy-random-run-btn" class="primary-btn gate-launch-btn">三輪十五關 · 隨機出擊</button>
+        </div>
+
+        <div class="station-section-title">指定房間</div>
+        <div id="gate-room-list" class="gate-grid"></div>
+
+        <button id="close-gate-btn" class="secondary-btn">取消</button>
+      </div>
+    </div>
+
+    <!-- 結算面板 -->
+    <div id="summary-modal" class="hidden">
+      <div class="overlay-box ornate-panel summary-box">
+        <div class="modal-crest"><span></span><i></i><span></span></div>
+        <h1 id="summary-title">戰鬥結算</h1>
+        <p id="summary-subtitle" class="subtitle"></p>
+        <div id="summary-stats" class="summary-grid"></div>
+        <div class="btn-row">
+          <button id="return-hub-btn" class="primary-btn">回整備室</button>
+          <button id="restart-btn" class="secondary-btn">重打本房</button>
+        </div>
+      </div>
+    </div>
+
+  </body>
+</html>
